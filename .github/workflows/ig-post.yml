@@ -1,41 +1,49 @@
-name: IG post
-
+# 企業鏈鏈看 IG 自動發文：每 10 分鐘檢查私人 repo wyclc/nora-ig-queue 的排程表，時間到就發一支。
+# 需要的 Secrets（Settings → Secrets and variables → Actions）：
+#   IG_ACCESS_TOKEN  IG 系統使用者 token
+#   IG_USER_ID       IG 帳號 id
+#   QUEUE_PAT        只能讀寫 nora-ig-queue 的 fine-grained token（Contents: Read and write）
+name: IG 排程發文
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: "Only test (create and process the container, do not publish)"
-        type: boolean
-        default: true
-
 concurrency:
   group: ig-post
   cancel-in-progress: false
-
 permissions:
   contents: write
-
 jobs:
   post:
+    if: github.repository == 'wyclc/enterprise-chain-video'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Post due reels
+        with:
+          path: pub
+      - uses: actions/checkout@v4
+        with:
+          repository: wyclc/nora-ig-queue
+          token: ${{ secrets.QUEUE_PAT }}
+          path: queue
+          sparse-checkout: engine
+      - name: 檢查排程並發文
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          IG_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
-        run: python3 tools/ig_post.py
-      - name: Save queue state
+          IG_GRAPH_HOST: graph.facebook.com
+          IG_COVER_HOST: base:https://raw.githubusercontent.com/wyclc/enterprise-chain-video/main/ig
+          IG_COVER_REPO: ${{ github.workspace }}/pub
+        run: |
+          for d in pub queue; do
+            git -C $d config user.name "github-actions[bot]"
+            git -C $d config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          done
+          python3 queue/engine/ig_queue.py
+      - name: 把排程結果存回私人 repo
         if: always()
         run: |
-          git config user.name "ig-post-bot"
-          git config user.email "ig-post-bot@users.noreply.github.com"
+          cd queue
           git add -A
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "IG queue update"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push
+          git diff --cached --quiet || { git commit -qm "IG 排程更新"; git push -q; }
