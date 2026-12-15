@@ -2,7 +2,7 @@
 # 需要的 Secrets（Settings → Secrets and variables → Actions）：
 #   IG_ACCESS_TOKEN  IG 系統使用者 token
 #   IG_USER_ID       IG 帳號 id
-#   QUEUE_PAT        只能讀寫 nora-ig-queue 的 fine-grained token（Contents: Read and write）
+#   QUEUE_SSH_KEY    nora-ig-queue 的 deploy key（可寫），由「設定IG雲端密鑰.command」產生
 name: IG 排程發文
 on:
   schedule:
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: wyclc/nora-ig-queue
-          token: ${{ secrets.QUEUE_PAT }}
+          ssh-key: ${{ secrets.QUEUE_SSH_KEY }}
           path: queue
           sparse-checkout: engine
       - name: 檢查排程並發文
