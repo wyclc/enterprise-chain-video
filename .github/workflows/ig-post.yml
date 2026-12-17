@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+  # GitHub 的定時排程常常沒跑；Claude 的定時任務會在發文時間改 trigger/heartbeat.txt 來叫醒它
+  push:
+    branches: [main]
+    paths: [trigger/heartbeat.txt]
 concurrency:
   group: ig-post
   cancel-in-progress: false
