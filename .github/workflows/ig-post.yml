@@ -2,16 +2,12 @@
 # 需要的 Secrets（Settings → Secrets and variables → Actions）：
 #   IG_ACCESS_TOKEN  IG 系統使用者 token
 #   IG_USER_ID       IG 帳號 id
-#   QUEUE_SSH_KEY    nora-ig-queue 的 deploy key（可寫），由「設定IG雲端密鑰.command」產生
+#   QUEUE_SSH_KEY    nora-ig-queue 的 deploy key（可寫），由 nora-video-pipeline/engine/cloud/setup_ig_secrets.command 產生
 name: IG 排程發文
 on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
-  # GitHub 的定時排程常常沒跑；Claude 的定時任務會在發文時間改 trigger/heartbeat.txt 來叫醒它
-  push:
-    branches: [main]
-    paths: [trigger/heartbeat.txt]
 concurrency:
   group: ig-post
   cancel-in-progress: false
